@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pip's World Trip: Venice taster</title>
+<link rel="stylesheet" href="engine/engine_v1.css">
+<script>window.PIP_EN = 1; window.PIP_SAVE_KEY = 'pip-venice-taste';   /* v25 (12/20): English only build */</script>
+<script data-goatcounter="https://cosmicblueprint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" width="1672" height="941"></canvas>
+  <div id="bubble" class="ui"></div>
+  <div id="menu" class="ui"></div>
+  <div id="tools" class="ui"><button id="tKo">한국어</button><button id="tPass">Passport</button><button id="tCam" style="display:none">📷 Photo</button></div>
+  <div id="toast" class="ui"></div>
+  <div id="fade"></div>
+
+  <div id="start" class="panel"><div class="card">
+    <h1>Pip's World Trip</h1>
+    <p>Pip has a secret room with a starry door. Ready to see the world?</p>
+    <p class="ko">핍에게는 별빛 문이 있는 비밀의 방이 있어. 세계 여행 떠날 준비 됐니?</p>
+    <button class="big" id="sGo">Start</button><br>
+    <button class="big soft" id="sCode">I have a passport code</button>
+    <div id="sCodeBox" style="display:none"><input id="sin" placeholder="PIP-XXXX-XXXX" autocomplete="off"> <button class="big" id="sLoad">Open</button></div>
+    <p class="err" id="serr"></p>
+  </div></div>
+
+  <div id="passport" class="panel"><div class="card">
+    <h1>Travel Passport</h1>
+    <div id="stamps"></div>
+    <p>Your passport sentence keeps your stars, masks, golden souvenirs and glass art. Write it down!</p>
+    <p class="ko">여권 문장에는 별, 가면, 황금 기념품, 유리 작품이 담겨 있어요. 꼭 적어 두세요!</p>
+    <p style="font-size:1.25cqw">Save your passport picture to keep everything, even your photos!</p>
+    <p class="ko" style="font-size:1.15cqw">사진까지 모두 남기려면 여권 그림을 저장해 주세요.</p>
+    <div id="album"></div>
+    <div id="pcode"></div>
+    <div class="noprint">
+      <button class="big" id="pPrint">Print</button><button class="big soft" id="pClose">Close</button>
+      <p>Have a code from another device? <input id="pin" placeholder="PIP-XXXX-XXXX" autocomplete="off"> <button class="big soft" id="pLoad">Open</button></p>
+      <p class="err" id="perr"></p>
+    </div>
+  </div></div>
+
+  <div id="boxhost"></div>
+  <div id="glass" class="boxui"></div>
+  <div id="maskbox" class="boxui"></div>
+  <div id="loading">Loading…</div>
+</div>
+<script src="engine/engine_v1.js"></script>
+<script src="engine/room_v1.js"></script>
+<script src="countries/italy_v1.js"></script>
+<script src="engine/demo_v1.js"></script>
+<script src="engine/passport_v4.js"></script>
+<script src="engine/magic_v1.js"></script>
+<script src="engine/voice_v1.js"></script>
+<script src="engine/howto_v1.js"></script>
+<script src="sfx/list.js"></script>
+<script src="engine/sound_v1.js"></script>
+<script src="engine/pipbgm_v1.js"></script>
+<script>
+PipEngine.addBox('silwall', PipEngine.iframeBox('boxes/silwall_v01.html'));
+PipEngine.boot({ home: 'room', preload: PipEngine.preload });
+</script>
+</body>
+</html>
