@@ -314,7 +314,7 @@ E.iframeBox = function (src, bo) {   /* v22: bo.full = the game gets the whole v
     const host = $('boxhost'), full = !!(bo && bo.full), home = host.parentNode;
     if (full) { document.body.appendChild(host); host.classList.add('full'); host.classList.toggle('xwl', !!bo.xWideLeft); E.fitScreen(); } host.innerHTML = '<button class="x">✕ Stop</button>'; const f = document.createElement('iframe');
     f.setAttribute('allow', 'autoplay'); if (MAP[src] && MAP[src].startsWith('<')) f.srcdoc = MAP[src]; else f.src = src; host.appendChild(f); host.style.display = 'block'; if (E.sfx) E.sfx.box(true);
-    f.addEventListener('load', () => { try { f.contentWindow.postMessage(Object.assign({ type: 'pip-box-init', ko: api.ko(), en: !!window.PIP_EN, voice: !!(E.voice && E.voice.on()) }, api.opts || {}), '*'); } catch (e) {} });
+    f.addEventListener('load', () => { try { f.contentWindow.postMessage(Object.assign({ type: 'pip-box-init', ko: api.ko(), en: !!window.PIP_EN, demo: !!window.PIP_DEMO, voice: !!(E.voice && E.voice.on()) }, api.opts || {}), '*'); } catch (e) {} });
     const end = () => { removeEventListener('message', on); host.style.display = 'none'; host.innerHTML = '';
       if (full) { host.classList.remove('full', 'xwl', 'wide'); host.removeAttribute('style'); host.style.display = 'none'; home.appendChild(host); E.fitScreen(); } if (E.sfx) E.sfx.box(false); if (E.voice) E.voice.stop(); };
     const on = e => { const m = e.data; if (!m || m.type !== 'pip-box-done') return; end(); api.done(m); };

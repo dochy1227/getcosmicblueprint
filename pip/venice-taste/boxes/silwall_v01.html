@@ -39,7 +39,7 @@ const BASE = ['sq', 'circ', 'tri', 'rw', 'rt', 'semi'], TET = ['I', 'L', 'T'];
 const TIERS = [
   { pool: ['sq', 'circ', 'tri', 'rw'], rotN: 0, time: 30 },
   { pool: ['sq', 'circ', 'tri', 'rw', 'rt', 'semi', 'big'], rotN: 0, time: 28 },
-  { pool: [...BASE, ...TET], rotN: 1, time: 32, say: ["Now one shape needs turning! Tap the little arrow to turn it.", "이제 돌려야 하는 도형이 하나 있어! 작은 화살표를 누르면 돌아가."] },
+  { pool: [...BASE, ...TET], rotN: 1, time: 32, say: ["Now one shape needs turning! Tap the orange arrow above it to turn it.", "이제 돌려야 하는 도형이 하나 있어! 작은 화살표를 누르면 돌아가."] },
   { pool: [...BASE, ...TET], rotN: 2, time: 34 },
   { pool: [...BASE, ...TET], rotN: 3, time: 32 }];
 const ROUND = 4, MAXP = 10, WALLCOL = ['#f6e4c4', '#d3ece3', '#f4d9de', '#dfe4f4', '#f6efbf', '#e8dcf0', '#d8ecf4'];   // pale walls: never the same as a piece color
@@ -117,20 +117,25 @@ function makeWall() { wallCv = document.createElement('canvas'); wallCv.width = 
 
 /* ---------- tray ---------- */
 let TRAY = [];
-function layoutTray() { const pool = TIERS[tier].pool, gap = 12, tw = Math.min(134, (1250 - gap * (pool.length - 1)) / pool.length), tot = pool.length * tw + (pool.length - 1) * gap; let x = MID - tot / 2;
+function layoutTray() { const pool = TIERS[tier].pool, gap = 12, tw = Math.min(150, (1590 - gap * (pool.length - 1)) / pool.length), tot = pool.length * tw + (pool.length - 1) * gap; let x = MID - tot / 2;
   TRAY = pool.map(t => { const o = { t, x, y: 800, w: tw, h: 132 }; x += tw + gap; return o; }); }
 function drawTray(now) { const st = { rot: TIERS[tier].rotN };
-  for (const o of TRAY) { g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = 'rgba(255,255,255,.93)'; rr(o.x, o.y, o.w, o.h, 20); g.fill(); g.restore();
+  for (const o of TRAY) { back(o.x, o.y, o.w, o.h, 20, 'rgba(255,255,255,.93)');
     const r = trayRot[o.t] | 0, c = cellsOf(o.t, r), w = Math.max(...c.map(q => q[0])) + 1, h = Math.max(...c.map(q => q[1])) + 1;
     const u = Math.min((o.w - 40) / Math.max(w, h), 60); drawShape(g, o.t, c, o.x + o.w / 2 - w * u / 2, o.y + o.h / 2 + h * u / 2, u);
-    if (st.rot && SH[o.t].rot) { g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(o.x + o.w - 22, o.y + 22, 22, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 28px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('↻', o.x + o.w - 22, o.y + 24); } } }
+    if (st.rot && SH[o.t].rot) { const tb = turnBox(o), on = now - (turnT[o.t] || 0) < 250; back(tb.x, tb.y, tb.w, tb.h, 18, on ? '#ffb070' : '#ff8a3d');
+      g.fillStyle = '#fff'; g.font = '800 46px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('↻', tb.x + tb.w / 2, tb.y + tb.h / 2 + 3); } } }
+/* v25c: the turn button is a big tab above the card (the old 44px dot was too small on phones) */
+const turnT = {};
+function turnBox(o) { return { x: o.x + 4, y: o.y - 74, w: o.w - 8, h: 66 }; }
 
 /* ---------- buttons ---------- */
 const BTN = [];
 function btn(id, x, y, w, h, label, on, show) { BTN.push({ id, x, y, w, h, label, on, show }); }
 const canPlay = () => mode === 'move', inGame = () => ['move', 'stopped', 'pass', 'done'].includes(mode);
 const inBox = window.parent !== window; let startTierAt = 0;
-addEventListener('message', e => { const m = e.data; if (!m || m.type !== 'pip-box-init') return; if (m.sil) { startTierAt = Math.max(0, Math.min(TIERS.length - 1, m.sil.tier | 0)); } });
+let DEMO = false;   /* v25d: the Venice taster ends after the first 4 walls */
+addEventListener('message', e => { const m = e.data; if (!m || m.type !== 'pip-box-init') return; if (m.demo) DEMO = true; if (m.sil) { startTierAt = Math.max(0, Math.min(TIERS.length - 1, m.sil.tier | 0)); } });
 function leaveGame() { if (inBox) setTimeout(() => parent.postMessage({ type: 'pip-box-done', stars, tier, hard }, '*'), 1900); snd.tick(); mode = 'end'; face = 'wow'; tower = []; say = [`Bye bye! You got ${stars} star${stars === 1 ? '' : 's'} from my walls.`, `잘 가! 내 벽에서 별을 ${stars}개 받았어.`]; }
 btn('undo', 40, 420, 250, 90, ['Take one off', '하나 빼기'], () => { if (tower.length) { tower.pop(); snd.pop(); } }, () => canPlay());
 btn('clr', 40, 522, 250, 80, ['Start the tower over', '탑 다시 쌓기'], () => { tower = []; snd.swish(); }, () => canPlay());
@@ -139,16 +144,26 @@ btn('quit', 40, 706, 250, 80, ['Leave the game', '게임 나가기'], leaveGame,
 btn('easy', 416, 380, 400, 170, ['Easy', '쉬운 모드', 'The wall waits for you', '틀리면 벽이 멈춰요'], () => { hard = false; snd.tick(); startTier(startTierAt); }, () => mode === 'intro');
 btn('hard', 856, 380, 400, 170, ['Hard', '어려운 모드', 'Bonk! The tower falls', '틀리면 쿵! 무너져요'], () => { hard = true; snd.tick(); startTier(startTierAt); }, () => mode === 'intro');
 btn('again', 1400, 380, 240, 150, ['Build again', '다시 쌓기'], () => { snd.tick(); tower = []; p = 0; rush = false; face = 'peek'; mode = 'move'; say = ["Here it comes again!", "벽이 다시 온다!"]; makeWall(); }, () => mode === 'stopped');
-btn('next', 636, 400, 400, 130, ['Next wall', '다음 벽'], () => { snd.tick(); if (wallN >= ROUND) askMore(); else startWall(false); }, () => mode === 'done');
+btn('next', 636, 400, 400, 130, ['Next wall', '다음 벽'], () => { snd.tick(); if (wallN >= ROUND) askMore(); else startWall(false); }, () => mode === 'done' && !(DEMO && wallN >= ROUND));
+btn('fin', 636, 400, 400, 130, ['All done!', '다 했어!'], () => { snd.yay(); leaveGame(); }, () => mode === 'done' && DEMO && wallN >= ROUND);
 btn('up', 586, 250, 500, 110, ['Yes, harder!', '응, 더 어렵게!'], () => { snd.tick(); startTier(tier + 1); }, () => mode === 'ask' && tier < TIERS.length - 1);
 btn('same', 586, 375, 500, 110, ['No, same level again', '아니, 이대로 한 번 더'], () => { snd.tick(); startTier(tier); }, () => mode === 'ask');
 btn('down', 586, 500, 500, 110, ['Back to the easier level', '전 단계로'], () => { snd.tick(); startTier(tier - 1); }, () => mode === 'ask' && tier > 0);
 btn('leave', 586, 625, 500, 110, ['Leave the game', '게임 나가기'], leaveGame, () => mode === 'ask');
 btn('replay', 636, 420, 400, 130, ['Play again', '다시 하기'], () => { snd.tick(); stars = 0; lv = 0; lastGoal = null; mode = 'intro'; say = INTRO; }, () => mode === 'end' && !inBox);
 const visible = b => b.show();
+/* v25c (12/21): phones slowed down (17 fps) from shadowBlur on every card and button each frame and the full background.
+   Card and button backs are drawn once with their shadow and reused; the background is drawn once too. */
+const SPR = {};
+function backSpr(w, h, r, col) { const k = w + 'x' + h + 'x' + r + col; if (SPR[k]) return SPR[k]; const c = document.createElement('canvas'); c.width = w + 40; c.height = h + 44; const q = c.getContext('2d');
+  q.shadowColor = 'rgba(0,0,0,.25)'; q.shadowBlur = 10; q.shadowOffsetY = 4; q.fillStyle = col; q.beginPath(); q.roundRect ? q.roundRect(20, 18, w, h, r) : q.rect(20, 18, w, h); q.fill(); return (SPR[k] = c); }
+function back(x, y, w, h, r, col) { g.drawImage(backSpr(Math.round(w), Math.round(h), r, col), x - 20, y - 18); }
+let BGC = null;
+function bgDraw() { if (!BGC && IM.bg.width) { BGC = document.createElement('canvas'); BGC.width = W; BGC.height = H; const q = BGC.getContext('2d'); q.drawImage(IM.bg, 0, 0, W, H); q.fillStyle = 'rgba(255,250,240,.25)'; q.fillRect(0, 0, W, H); }
+  if (BGC) g.drawImage(BGC, 0, 0); }
 function rr(x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
-function drawBtn(b) { const big = ['easy', 'hard', 'again', 'next', 'up', 'same', 'down', 'leave', 'replay'].includes(b.id), main = ['easy', 'again', 'next', 'up', 'replay'].includes(b.id) || (b.id === 'same' && tier >= TIERS.length - 1);
-  g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = main ? '#ff8a3d' : b.id === 'hard' ? '#8a5ad0' : 'rgba(255,255,255,.94)'; rr(b.x, b.y, b.w, b.h, 22); g.fill(); g.restore();
+function drawBtn(b) { const big = ['easy', 'hard', 'again', 'next', 'fin', 'up', 'same', 'down', 'leave', 'replay'].includes(b.id), main = ['easy', 'again', 'next', 'fin', 'up', 'replay'].includes(b.id) || (b.id === 'same' && tier >= TIERS.length - 1);
+  back(b.x, b.y, b.w, b.h, 22, main ? '#ff8a3d' : b.id === 'hard' ? '#8a5ad0' : 'rgba(255,255,255,.94)');
   const lab = b.label, cx = b.x + b.w / 2, cy = b.y + b.h / 2, light = main || b.id === 'hard'; g.fillStyle = light ? '#fff' : '#4a3a2a'; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (EN) { if (lab.length > 2) { g.font = '800 46px system-ui,sans-serif'; g.fillText(lab[0], cx, cy - 28); g.font = '600 23px system-ui,sans-serif'; g.fillText(lab[2], cx, cy + 34, b.w - 20); return; }
     const f0 = big ? 40 : 26; g.font = `800 ${f0}px system-ui,sans-serif`; g.fillText(lab[0], cx, cy, b.w - 16); return; }
@@ -179,8 +194,9 @@ cv.addEventListener('pointerdown', e => { snd.init(); const [x, y] = pos(e);
   for (const b of BTN) if (visible(b) && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) { b.on(); return; }
   if (!canPlay()) return;
   for (const o of TRAY) if (x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) {
-    if (SH[o.t].rot && Math.hypot(x - (o.x + o.w - 22), y - (o.y + 22)) < 34) { trayRot[o.t] = ((trayRot[o.t] | 0) + 1) % 4; snd.swish(); return; }
     drop(o.t); return; }
+  if (TIERS[tier].rotN) for (const o of TRAY) { if (!SH[o.t].rot) continue; const tb = turnBox(o);
+    if (x > tb.x - 6 && x < tb.x + tb.w + 6 && y > tb.y - 10 && y < tb.y + tb.h + 8) { trayRot[o.t] = ((trayRot[o.t] | 0) + 1) % 4; turnT[o.t] = performance.now(); snd.swish(); return; } }
   // tapping the top piece of the tower takes it off
   const pl = stack(tower); if (pl.length) { const q = pl[pl.length - 1], o = pxOf(q); if (x > o.x && x < o.x + q.w * U && y < o.yb && y > o.yb - q.h * U) { tower.pop(); snd.pop(); } } });
 
@@ -204,7 +220,7 @@ function star(x, y, r, col) { g.beginPath(); for (let i = 0; i < 10; i++) { cons
 let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; const st = TIERS[tier];
   if (mode === 'move') { p += rush ? dt / .7 : dt / (hard ? st.time * .85 : st.time); if (p >= 1) { p = 1; check(); } }
-  g.clearRect(0, 0, W, H); if (IM.bg.width) g.drawImage(IM.bg, 0, 0, W, H); g.fillStyle = 'rgba(255,250,240,.25)'; g.fillRect(0, 0, W, H);
+  g.clearRect(0, 0, W, H); bgDraw();
   const shake = now - bonkT < 400 ? Math.sin((now - bonkT) / 22) * 14 * (1 - (now - bonkT) / 400) : 0;
   let passK = 0; if (mode === 'pass' || mode === 'done') { passK = Math.min(1, (now - passT) / 900); if (mode === 'pass' && passK >= 1) mode = 'done'; }
   if (mode !== 'end' && mode !== 'ask' && passK === 0) drawWall(scaleOf(p), 1, shake);
